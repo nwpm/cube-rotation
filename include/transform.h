@@ -5,11 +5,7 @@
 
 void transform(Scene *s);
 
-void rotate(Scene *s);
-
 void ortho_projection(Scene *s);
 void persp_projection(Scene *s);
-
-void normalize_verts(Scene *s);
 
 #endif

@@ -60,8 +60,8 @@ typedef struct Scene {
 
   float dt;
 
-  float scale_ortho;
-  float distance_z;
+  float orthographic_scale;
+  float perspective_dist_z;
 
   int width;
   int height;

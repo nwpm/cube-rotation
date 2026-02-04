@@ -47,10 +47,6 @@ static const char *HELP_TEXT =
 // 3/__2
 //
 
-
-// TODO: Speed control
-// TODO: Interactive size
-
 static const Vector3D cube_verts_template[CUBE_EDGE_NUM] = {
     {-1, -1, -1}, {1, -1, -1}, {1, -1, 1}, {-1, -1, 1},
     {-1, 1, -1},  {1, 1, -1},  {1, 1, 1},  {-1, 1, 1}};
@@ -80,7 +76,8 @@ bool validate_conf(CubeConfig *conf);
 void set_rotation_speed(EulerAngle *rot_speed, float d_x, float d_y, float d_z);
 void init_cube(Cube *c, CubeConfig *conf);
 void init_scene(Scene *s, CubeConfig *conf, Cube *c);
-WINDOW *init_log_menu();
+void init_ncurses();
+void cleanup();
 void clear_buffers(Scene *s);
 
 int main(int argc, char **argv) {
@@ -95,9 +92,7 @@ int main(int argc, char **argv) {
     return EXIT_FAILURE;
   }
 
-  initscr();
-  nodelay(stdscr, true);
-  curs_set(0);
+  init_ncurses();
 
   Cube c = {0};
   Scene s = {0};
@@ -115,8 +110,7 @@ int main(int argc, char **argv) {
     clear_buffers(&s);
   }
 
-  curs_set(1);
-  endwin();
+  cleanup();
   return EXIT_SUCCESS;
 }
 
@@ -227,6 +221,12 @@ bool validate_conf(CubeConfig *conf) {
   return true;
 }
 
+void init_ncurses() {
+  initscr();
+  nodelay(stdscr, true);
+  curs_set(0);
+}
+
 void set_rotation_speed(EulerAngle *rot_speed, float d_x, float d_y,
                         float d_z) {
 
@@ -235,9 +235,9 @@ void set_rotation_speed(EulerAngle *rot_speed, float d_x, float d_y,
   rot_speed->z = d_z;
 }
 
-
 void init_cube(Cube *c, CubeConfig *conf) {
 
+  // Set up cube vertices, edges and faces
   for (int i = 0; i < CUBE_VERT_NUM; ++i) {
     c->verts[i] = cube_verts_template[i];
   }
@@ -250,6 +250,7 @@ void init_cube(Cube *c, CubeConfig *conf) {
     c->faces[i] = cube_faces_template[i];
   }
 
+  // Set up cube animation type
   if (conf->anim_flag) {
     switch (conf->anim_flag_param) {
     case '1':
@@ -271,6 +272,7 @@ void init_cube(Cube *c, CubeConfig *conf) {
     set_rotation_speed(&c->rotation_speed, 0.6f, 0.6f, 0.6f);
   }
 
+  // Set up cube rotation speed
   if (conf->speed_flag) {
     switch (conf->speed_flag_param) {
     case 's':
@@ -282,7 +284,6 @@ void init_cube(Cube *c, CubeConfig *conf) {
       scale_rotation_speed(&c->rotation_speed, 1.3f);
       break;
     }
-  } else {
   }
 }
 
@@ -300,9 +301,9 @@ void init_scene(Scene *s, CubeConfig *conf, Cube *c) {
   s->light.y = 0.0f;
   s->light.z = 1.f;
 
-  s->log_win = init_log_menu();
-
   // Set up log menu
+  s->log_win = newwin(5, 30, 0, 0);
+
   if (conf->info_flag) {
     s->log_menu = true;
   } else {
@@ -344,33 +345,31 @@ void init_scene(Scene *s, CubeConfig *conf, Cube *c) {
   }
 
   // Set up cube size
-  s->scale_ortho = 25.f;
-  s->distance_z = 4.f;
+  s->orthographic_scale = 25.f;
+  s->perspective_dist_z = 4.f;
   if (conf->size_flag) {
     switch (conf->size_flag_param) {
     case 's':
-      s->scale_ortho = 15.f;
-      s->distance_z = 6.f;
+      s->orthographic_scale = 15.f;
+      s->perspective_dist_z = 6.f;
       break;
     case 'm':
       break;
     case 'l':
-      s->scale_ortho = 35.f;
-      s->distance_z = 2.5f;
+      s->orthographic_scale = 35.f;
+      s->perspective_dist_z = 2.5f;
       break;
     }
   }
-
-
-}
-
-WINDOW *init_log_menu() {
-  WINDOW *log_menu = newwin(5, 30, 0, 0);
-  return log_menu;
 }
 
 void clear_buffers(Scene *s) {
   for (int i = 0; i < CUBE_VERT_NUM; ++i) {
     s->transform_buffer[i] = cube_verts_template[i];
   }
+}
+
+void cleanup() {
+  curs_set(1);
+  endwin();
 }

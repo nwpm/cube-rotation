@@ -7,20 +7,14 @@ float get_random_float(float min, float max) {
 }
 
 void get_cross_prod(Vector3D a, Vector3D b, Vector3D *res) {
-
-  float det_x = (a.y * b.z) - (a.z * b.y);
-  float det_y = (a.x * b.z) - (a.z * b.x);
-  float det_z = (a.x * b.y) - (a.y * b.x);
-
-  res->x = det_x;
-  res->y = -det_y;
-  res->z = det_z;
+  res->x = (a.y * b.z) - (a.z * b.y);
+  res->y = -((a.x * b.z) - (a.z * b.x));
+  res->z = (a.x * b.y) - (a.y * b.x);
 }
 
 int get_max_y_coord(int *indecies, Vector2D *vert_arr) {
 
-  int current_index = indecies[0];
-  float max_y = vert_arr[current_index].y;
+  float max_y = vert_arr[indecies[0]].y;
 
   for (int i = 1; i < 4; ++i) {
     if (vert_arr[indecies[i]].y > max_y) {
@@ -70,13 +64,9 @@ void scale_rotation_speed(EulerAngle *rot_speed, float scale) {
   float rot_scaled_y = rot_speed->y * scale;
   float rot_scaled_z = rot_speed->z * scale;
 
-  if (rot_scaled_x < 0.2f || rot_scaled_x > 2.f) {
-    return;
-  }
-  if (rot_scaled_y < 0.2f || rot_scaled_y > 2.f) {
-    return;
-  }
-  if (rot_scaled_z < 0.2f || rot_scaled_z > 2.f) {
+  if ((rot_scaled_x < 0.2f || rot_scaled_x > 2.f) ||
+      (rot_scaled_y < 0.2f || rot_scaled_y > 2.f) ||
+      (rot_scaled_z < 0.2f || rot_scaled_z > 2.f)) {
     return;
   }
 
@@ -87,22 +77,22 @@ void scale_rotation_speed(EulerAngle *rot_speed, float scale) {
 
 void scale_ortho_projection(Scene *s, float scale) {
 
-  float new_scale_ortho = s->scale_ortho * scale;
+  float new_orthographic_scale = s->orthographic_scale * scale;
 
-  if (new_scale_ortho < 15.f || new_scale_ortho > 40.f) {
+  if (new_orthographic_scale < 15.f || new_orthographic_scale > 40.f) {
     return;
   }
 
-  s->scale_ortho *= scale;
+  s->orthographic_scale *= scale;
 }
 
 void scale_persp_projection(Scene *s, float scale) {
 
-  float dist_z_scaled = s->distance_z * scale;
+  float new_dist_z = s->perspective_dist_z * scale;
 
-  if (dist_z_scaled < 2.f || dist_z_scaled > 7.f) {
+  if (new_dist_z < 2.f || new_dist_z > 7.f) {
     return;
   }
 
-  s->distance_z = dist_z_scaled;
+  s->perspective_dist_z = new_dist_z;
 }

@@ -1,24 +1,19 @@
 #include "../include/transform.h"
 #include <math.h>
-#include <ncurses.h>
 
-#define Z_DISTANCE 4
+static void normalize_angle(Cube *c, float dt) {
 
-void transform(Scene *s) {
-
-  rotate(s);
-  s->calculate_projection(s);
-  normalize_verts(s);
+  c->orientation.x =
+      fmodf(c->orientation.x + c->rotation_speed.x * dt, 2.0f * C_PI);
+  c->orientation.y =
+      fmodf(c->orientation.y + c->rotation_speed.y * dt, 2.0f * C_PI);
+  c->orientation.z =
+      fmodf(c->orientation.z + c->rotation_speed.z * dt, 2.0f * C_PI);
 }
 
-void rotate(Scene *s) {
+static void rotate(Scene *s) {
 
-  s->cube->orientation.x = fmodf(
-      s->cube->orientation.x + s->cube->rotation_speed.x * s->dt, 2.0f * C_PI);
-  s->cube->orientation.y = fmodf(
-      s->cube->orientation.y + s->cube->rotation_speed.y * s->dt, 2.0f * C_PI);
-  s->cube->orientation.z = fmodf(
-      s->cube->orientation.z + s->cube->rotation_speed.z * s->dt, 2.0f * C_PI);
+  normalize_angle(s->cube, s->dt);
 
   float cx = cos(s->cube->orientation.x);
   float sx = sin(s->cube->orientation.x);
@@ -51,40 +46,41 @@ void rotate(Scene *s) {
   }
 }
 
-void ortho_projection(Scene *s) {
-  for (int i = 0; i < CUBE_VERT_NUM; ++i) {
-    Vector3D local_point = s->transform_buffer[i];
-    Vector2D proj_point = s->projection_buffer[i];
-
-    proj_point.x = local_point.x * s->scale_ortho;
-    proj_point.y = local_point.y * (s->scale_ortho / 2.f);
-
-    s->projection_buffer[i] = proj_point;
-  }
-}
-
-void persp_projection(Scene *s) {
-  for (int i = 0; i < CUBE_VERT_NUM; ++i) {
-    Vector3D local_point = s->transform_buffer[i];
-    Vector2D proj_point = s->projection_buffer[i];
-
-    float z_cam = local_point.z - s->distance_z;
-    float d = (s->height / 2.f);
-
-    float char_aspect = 1.9;
-
-    proj_point.x = (d * local_point.x * char_aspect) / z_cam;
-    proj_point.y = (d * local_point.y) / z_cam;
-
-    s->projection_buffer[i] = proj_point;
-  }
-}
-
-void normalize_verts(Scene *s) {
+static void normalize_verts(Scene *s) {
   for (int i = 0; i < CUBE_VERT_NUM; ++i) {
     Vector2D proj_point = s->projection_buffer[i];
 
     s->normal_buffer[i].x = proj_point.x * 0.8 + (s->width / 2.0);
     s->normal_buffer[i].y = proj_point.y * 0.8 + (s->height / 2.0);
   }
+}
+
+void ortho_projection(Scene *s) {
+  for (int i = 0; i < CUBE_VERT_NUM; ++i) {
+    Vector3D local_point = s->transform_buffer[i];
+
+    s->projection_buffer[i].x = local_point.x * s->orthographic_scale;
+    s->projection_buffer[i].y = local_point.y * (s->orthographic_scale / 2.f);
+  }
+}
+
+void persp_projection(Scene *s) {
+  for (int i = 0; i < CUBE_VERT_NUM; ++i) {
+    Vector3D local_point = s->transform_buffer[i];
+
+    float camera_dist = local_point.z - s->perspective_dist_z;
+    float focus_dist = (s->height / 2.f);
+    float char_aspect = 1.9;
+
+    s->projection_buffer[i].x =
+        (focus_dist * local_point.x * char_aspect) / camera_dist;
+    s->projection_buffer[i].y = (focus_dist * local_point.y) / camera_dist;
+  }
+}
+
+void transform(Scene *s) {
+
+  rotate(s);
+  s->calculate_projection(s);
+  normalize_verts(s);
 }
